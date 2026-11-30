@@ -28,11 +28,24 @@ HFT/quant firms and product companies.
 Every version: benchmarks (p50 / p99 / p99.9 latency, throughput) and profiling with `perf`.
 
 ## v1 Scope  *(to be decided)*
-- **Order types:** limit only, or market orders too? →
-- **Matching rule — price crossing (Case A):** what happens when a buy price is at or
-  above the best ask, and where does the unfilled quantity go? →
-- **Matching rule — priority at the same price (Case B):** whose order fills first? →
-- **Cancel support:** →
+- **Order types:** limit and market, both in v1.
+  - **Limit:** buy/sell at the given price or better.
+  - **Market:** fills against the best available prices. Any unfilled quantity rests
+    in the book as a limit order at the price of its last fill ("market-to-limit").
+    Reason: the trader wanted the full quantity, so the remainder keeps waiting for
+    a deal instead of being cancelled.
+  - If a market order gets **no fill at all** (opposite side empty), it is rejected
+    and never enters the book. Reason: a resting order with no price could be
+    exploited (e.g. matched against a SELL @ ₹10,000).
+- **Matching rule — price crossing (Case A):** an incoming order matches when its
+  price crosses the best opposite price (buy ≥ best ask, sell ≤ best bid). The trade
+  happens at the **resting order's price**. It keeps matching level by level while
+  prices still cross; any unfilled quantity rests in the book at its own limit price.
+- **Matching rule — priority at the same price (Case B):** price-time priority (FIFO).
+  Best price first; at the same price, the order that arrived first fills first.
+- **Cancel support:** yes, in v1. Every order gets a unique order ID; cancel removes
+  the order (or its unfilled remainder) by that ID alone. Reason: real traders cancel
+  very often, and in v2 "find and remove an order" becomes a hot-path operation.
 - **Input format:** →
 - **Output:** →
 - **Out of scope for v1:** threads, networking, custom memory management, …
@@ -40,6 +53,9 @@ Every version: benchmarks (p50 / p99 / p99.9 latency, throughput) and profiling 
 
 ## Open Questions
 - Should any part of the engine be distributed? What would that cost in latency?
+- (Before v2) How will I prove v2 produces exactly the same trades as v1?
+- (Before v2) For a fair v1-vs-v2 benchmark, both need the same input. When does
+  deterministic replay become necessary?
 
 ## v6+ — Advanced (optional, if time permits)
 - Kernel-bypass networking (AF_XDP) to eliminate syscall overhead
