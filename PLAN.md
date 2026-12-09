@@ -46,7 +46,29 @@ Every version: benchmarks (p50 / p99 / p99.9 latency, throughput) and profiling 
 - **Cancel support:** yes, in v1. Every order gets a unique order ID; cancel removes
   the order (or its unfilled remainder) by that ID alone. Reason: real traders cancel
   very often, and in v2 "find and remove an order" becomes a hot-path operation.
-- **Input format:** →
+- **Input format:** a CSV text file, one message per line, processed top to bottom.
+  - Field order: `msgType,orderId,side,orderType,price,qty`
+  - `msgType`: `N` = new order, `C` = cancel. `side`: `B` / `S`. `orderType`: `L` / `M`.
+  - Required fields per message:
+
+    | Message | Required fields | Example |
+    |---|---|---|
+    | New limit | id, side, type, price, qty | `N,1,B,L,101.2,200` |
+    | New market | id, side, type, qty (price left empty) | `N,2,S,M,,5` |
+    | Cancel | id only | `C,1` |
+
+  - `orderId` must be a positive integer (≥ 1). ID 0 is invalid.
+  - `qty` must be > 0. For limit orders, `price` must be > 0. Zero or negative
+    values make the order invalid.
+  - Exact field count: `N` lines have 6 fields, `C` lines have 2. A market order
+    still has the price field, left empty (`N,2,S,M,,5`).
+  - No spaces around commas.
+  - A line is rejected, and never reaches the order book, if it has the wrong
+    field count, an unknown `msgType`, `side`, or `orderType`, or breaks any rule above.
+  - No timestamp field: line order is arrival order, which gives time priority.
+    Reason: v1 reads a single file sequentially, so a timestamp adds nothing.
+  - Reason for CSV: readable, easy to write test cases by hand, and easy to
+    record and replay. Binary formats come in v5/v6.
 - **Output:** →
 - **Out of scope for v1:** threads, networking, custom memory management, …
 - **Definition of done:** →
@@ -64,6 +86,10 @@ Every version: benchmarks (p50 / p99 / p99.9 latency, throughput) and profiling 
 - SIMD, NUMA awareness, nanosecond-level timing
 - Deterministic replay: a recorded order stream always produces identical output
 - Pre-trade risk checks
+
+## Known Limitations (v1)
+- Non-numeric values (e.g. `N,abc,B,L,100,10`) throw an exception from
+  `stoi`/`stod` and stop the program. Fix later with proper error handling.
 
 ## Ideas for Later
 - Bots with ML/AI-driven strategies
