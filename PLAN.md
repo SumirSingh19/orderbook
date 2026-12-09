@@ -62,6 +62,7 @@ Every version: benchmarks (p50 / p99 / p99.9 latency, throughput) and profiling 
     values make the order invalid.
   - Exact field count: `N` lines have 6 fields, `C` lines have 2. A market order
     still has the price field, left empty (`N,2,S,M,,5`).
+  - A market order with a price (`N,2,S,M,100,5`) is rejected: the order is malformed.
   - No spaces around commas.
   - A line is rejected, and never reaches the order book, if it has the wrong
     field count, an unknown `msgType`, `side`, or `orderType`, or breaks any rule above.

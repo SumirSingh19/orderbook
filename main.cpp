@@ -47,6 +47,8 @@ Message parseLine(const std::string& line) {
             }
             else return m;
         } else if(tokens[3] == "M") {
+            if(tokens[4] != "") return m;
+
             if(stoi(tokens[5]) > 0) {
                 m.orderId = stoi(tokens[1]), m.side = tokens[2], m.orderType = tokens[3],
                 m.qty = stoi(tokens[5]);
@@ -71,6 +73,7 @@ int main() {
         "N,0,B,L,100,10",  
         "N,5,B,X,100,10",  
         "N,6,X,L,100,10",
+        "N,2,S,M,100,5" 
     };
 
     for(const std::string& line : lines) {
