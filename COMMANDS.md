@@ -9,13 +9,14 @@
 
   ## Compile and run
   ```bash
-  g++ -std=c++20 -Wall -Wextra -g main.cpp -o orderbook   # compile
+  g++ -std=c++20 -Wall -Wextra -g main.cpp parser.cpp -o orderbook   # compile
   ./orderbook                                             # run
   ```
   - `-std=c++20` : use the C++20 standard
   - `-Wall -Wextra` : turn on compiler warnings (catches mistakes early)
   - `-g` : add debug info (needed for gdb)
   - `-o orderbook` : name of the output executable
+  - Every new .cpp file will be added in the command. Headers (.h) are not included in it.
 
   ## Git
   ```bash
